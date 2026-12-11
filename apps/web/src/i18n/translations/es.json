@@ -21283,7 +21283,6 @@
   "5d79960ab601b701": "Elegir atajo",
   "2fbd421139ce3c29": "Atrás",
   "c4828c33d09ed09c": "Adelante",
-  "18600b36873c0a35": "Inicio de T3 Code",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -23282,5 +23281,12 @@
     },
     " no puede crear códigos de emparejamiento."
   ],
-  "906ff163a619191c": "Usar un código de emparejamiento en su lugar"
+  "906ff163a619191c": "Usar un código de emparejamiento en su lugar",
+  "daaee60952f1eeec": "Duplicar hilo (aún no hay respuestas completas)",
+  "e3b66babdd5c24e8": "Duplicar hilo (historial no disponible)",
+  "e26bbd582a47ab5a": "Duplicar hilo",
+  "3758635f8cad1f3f": "No se pudo duplicar el hilo",
+  "7cbef9691a2150d5": "Inicio de Thread Tree",
+  "54ff0bafaf69d858": "Árbol de hilos",
+  "d8b598e95945dd4c": "Interfaz no oficial para T3 Code Nightly"
 }

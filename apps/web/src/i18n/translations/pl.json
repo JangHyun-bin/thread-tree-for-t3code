@@ -22811,7 +22811,6 @@
   "5d79960ab601b701": "Wybierz skrót",
   "2fbd421139ce3c29": "Wstecz",
   "c4828c33d09ed09c": "Do przodu",
-  "18600b36873c0a35": "Strona główna T3 Code",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -24916,5 +24915,12 @@
     },
     " nie może tworzyć kodów parowania."
   ],
-  "906ff163a619191c": "Użyj zamiast tego kodu parowania"
+  "906ff163a619191c": "Użyj zamiast tego kodu parowania",
+  "daaee60952f1eeec": "Duplikuj wątek (brak ukończonej odpowiedzi)",
+  "e3b66babdd5c24e8": "Duplikuj wątek (historia niedostępna)",
+  "e26bbd582a47ab5a": "Duplikuj wątek",
+  "3758635f8cad1f3f": "Nie udało się zduplikować wątku",
+  "7cbef9691a2150d5": "Strona główna Thread Tree",
+  "54ff0bafaf69d858": "Drzewo wątków",
+  "d8b598e95945dd4c": "Nieoficjalny interfejs dla T3 Code Nightly"
 }

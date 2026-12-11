@@ -46,6 +46,7 @@ import {
   ArrowRightLeftIcon,
   BotIcon,
   CheckIcon,
+  ChevronRightIcon,
   CircleAlertIcon,
   CircleCheckIcon,
   CircleDashedIcon,
@@ -137,7 +138,7 @@ import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { getTriggerDisplayModelName } from "../chat/providerIconUtils";
 import { shouldShowInstanceBadge, type ProviderInstanceEntry } from "../../providerInstances";
 import { useThreadRunningTerminalIds } from "../../state/terminalSessions";
-import { InlineButton } from "../ui/button";
+import { Button, InlineButton } from "../ui/button";
 import { Kbd } from "../ui/kbd";
 import { Menu, MenuItem, MenuItemDetail, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -689,6 +690,9 @@ type SidebarThreadRowProps = {
   navigationParent?: string | undefined;
   /** Read by the list motion, which fades a row that moves into or out of Working. */
   section?: SidebarSection | undefined;
+  forkDepth?: number | undefined;
+  forkExpanded?: boolean | undefined;
+  onToggleFork?: ((key: string) => void) | undefined;
   variantAction: SidebarSweepAction;
   settlementSupported: boolean;
   snoozeSupported: boolean;
@@ -1766,10 +1770,19 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         data-thread-item={threadKey}
         data-sidebar-section={props.section}
         {...sortableRootProps}
+        style={
+          props.forkDepth === undefined
+            ? sortableRootProps.style
+            : {
+                ...sortableRootProps.style,
+                paddingInlineStart: `${Math.min(props.forkDepth, 8) * 0.75}rem`,
+              }
+        }
         {...(fileDropHandlers ?? {})}
         className={cn(
           "list-none",
           !outline && skipOffscreenClassName,
+          props.forkDepth !== undefined && "flex items-center",
           sortable?.isDragging && "relative z-20",
           props.followsGroupDrag && "z-20 bg-sidebar",
           // A dragged row sits at the depth the drop gives it.
@@ -1777,6 +1790,26 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           outline && "relative",
         )}
       >
+        {props.forkExpanded !== undefined ? (
+          <Button
+            size="icon-xs"
+            variant="ghost-muted"
+            className="shrink-0"
+            data-sidebar-disclosure=""
+            data-sidebar-action-for={threadKey}
+            aria-expanded={props.forkExpanded}
+            aria-label={
+              props.forkExpanded
+                ? gt`Collapse ${{ name: thread.title }}`
+                : gt`Expand ${{ name: thread.title }}`
+            }
+            onClick={() => props.onToggleFork?.(threadKey)}
+          >
+            <ChevronRightIcon className={cn("size-3.5", props.forkExpanded && "rotate-90")} />
+          </Button>
+        ) : props.forkDepth !== undefined ? (
+          <span aria-hidden className="size-6 shrink-0" />
+        ) : null}
         {outline && props.dragInGroup !== false ? (
           // One opacity group: the rail and the branch share pixels where they meet, and two
           // translucent lines add up there. It ends at the row surface.
@@ -1805,6 +1838,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               tabIndex={0}
               data-sidebar-row={threadKey}
               data-sidebar-parent={props.navigationParent}
+              aria-expanded={props.forkExpanded}
               aria-label={accessibility.label}
               aria-current={accessibility.current}
               data-testid={
@@ -1817,6 +1851,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               aria-busy={isRegeneratingTitle || undefined}
               className={cn(
                 rowSurfaceClassName,
+                props.forkDepth !== undefined && "min-w-0 flex-1",
                 outline && skipOffscreenClassName,
                 multiline
                   ? "flex flex-col justify-center px-2.5 py-1.5"

@@ -134,3 +134,7 @@ Ask a quick side question about a thread without polluting its history. A side c
 - **Find later**: Listed under **Side chats** in thread details (web/desktop) or above the composer (mobile); hidden from the main sidebar.
 - **Bring results back**: Click **Add to chat** in the side chat, or `@`-mention its title in the parent composer (not readable by external OpenCode servers).
 - **Lifecycle**: Closing an unused side chat deletes it. Deleting or archiving the parent thread deletes or archives its side chats.
+
+## Thread tree
+
+Turn on **Thread tree** in the sidebar header to see each conversation under the thread it forked from. Use the arrow beside a parent to collapse its children. Open a child to expand its path. Right-click a thread and choose **Duplicate thread** to continue in a new child from the last completed response. The child shares its parent's working directory.

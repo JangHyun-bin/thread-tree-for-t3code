@@ -21180,7 +21180,6 @@
   "5d79960ab601b701": "Välj kortkommando",
   "2fbd421139ce3c29": "Gå tillbaka",
   "c4828c33d09ed09c": "Gå framåt",
-  "18600b36873c0a35": "T3 Code start",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -23123,5 +23122,12 @@
     },
     " kan inte skapa parkopplingskoder."
   ],
-  "906ff163a619191c": "Använd en parkopplingskod i stället"
+  "906ff163a619191c": "Använd en parkopplingskod i stället",
+  "daaee60952f1eeec": "Duplicera tråd (inget färdigt svar ännu)",
+  "e3b66babdd5c24e8": "Duplicera tråd (historiken är inte tillgänglig)",
+  "e26bbd582a47ab5a": "Duplicera tråd",
+  "3758635f8cad1f3f": "Det gick inte att duplicera tråden",
+  "7cbef9691a2150d5": "Startsida för Thread Tree",
+  "54ff0bafaf69d858": "Trådträd",
+  "d8b598e95945dd4c": "Inofficiellt gränssnitt för T3 Code Nightly"
 }

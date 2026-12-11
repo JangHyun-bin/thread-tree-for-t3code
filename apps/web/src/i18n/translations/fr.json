@@ -21403,7 +21403,6 @@
   "5d79960ab601b701": "Choisir un raccourci",
   "2fbd421139ce3c29": "Revenir en arrière",
   "c4828c33d09ed09c": "Avancer",
-  "18600b36873c0a35": "Accueil T3 Code",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -23389,5 +23388,12 @@
     },
     " ne peut pas créer de codes d’appairage."
   ],
-  "906ff163a619191c": "Utiliser plutôt un code d’appairage"
+  "906ff163a619191c": "Utiliser plutôt un code d’appairage",
+  "daaee60952f1eeec": "Dupliquer le fil (aucune réponse terminée)",
+  "e3b66babdd5c24e8": "Dupliquer le fil (historique indisponible)",
+  "e26bbd582a47ab5a": "Dupliquer le fil",
+  "3758635f8cad1f3f": "Impossible de dupliquer le fil",
+  "7cbef9691a2150d5": "Accueil de Thread Tree",
+  "54ff0bafaf69d858": "Arborescence des fils",
+  "d8b598e95945dd4c": "Interface non officielle pour T3 Code Nightly"
 }

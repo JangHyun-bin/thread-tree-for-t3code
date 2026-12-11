@@ -1,3 +1,4 @@
+import type { DuplicateThreadAvailability } from "../hooks/useDuplicateThread";
 import type { ContextMenuItem, ThreadGroup } from "@t3tools/contracts";
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
 import { msg } from "gt-react";
@@ -7,6 +8,7 @@ import { m, type MessageResolver } from "../i18n/messages";
 export type ThreadActionMenuId =
   | "find"
   | "popout"
+  | "duplicate-thread"
   | "new-thread-on-branch"
   | "filter-by-project"
   | "turn-into-project"
@@ -102,6 +104,7 @@ export function buildDraftActionMenuItems(
 
 export interface ThreadActionMenuState {
   readonly canOperate: boolean;
+  readonly duplicate?: DuplicateThreadAvailability;
   /** Settle, snooze and their undo stay available until the host denies the operate scope. */
   readonly canTriage?: boolean;
   readonly canFind?: boolean;
@@ -249,6 +252,21 @@ export function buildThreadActionMenuItems(
                 label: resolve(msg("Pop out into window")),
                 icon: "square-arrow-out-up-right",
               },
+        ]
+      : []),
+    ...(state.duplicate
+      ? [
+          {
+            id: "duplicate-thread" as const,
+            label:
+              state.duplicate === "empty"
+                ? resolve(msg("Duplicate thread (no completed response yet)"))
+                : state.duplicate === "unavailable"
+                  ? resolve(msg("Duplicate thread (history unavailable)"))
+                  : resolve(msg("Duplicate thread")),
+            icon: "git-fork",
+            disabled: state.duplicate !== "available",
+          },
         ]
       : []),
     ...(state.branch

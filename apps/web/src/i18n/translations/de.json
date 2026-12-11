@@ -21371,7 +21371,6 @@
   "5d79960ab601b701": "Tastenkürzel wählen",
   "2fbd421139ce3c29": "Zurück",
   "c4828c33d09ed09c": "Vorwärts",
-  "18600b36873c0a35": "T3-Code-Startseite",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -23352,5 +23351,12 @@
     },
     " kann keine Kopplungscodes erstellen."
   ],
-  "906ff163a619191c": "Stattdessen einen Kopplungscode verwenden"
+  "906ff163a619191c": "Stattdessen einen Kopplungscode verwenden",
+  "daaee60952f1eeec": "Thread duplizieren (noch keine abgeschlossene Antwort)",
+  "e3b66babdd5c24e8": "Thread duplizieren (Verlauf nicht verfügbar)",
+  "e26bbd582a47ab5a": "Thread duplizieren",
+  "3758635f8cad1f3f": "Thread konnte nicht dupliziert werden",
+  "7cbef9691a2150d5": "Thread Tree – Startseite",
+  "54ff0bafaf69d858": "Thread-Baum",
+  "d8b598e95945dd4c": "Inoffizielles Frontend für T3 Code Nightly"
 }

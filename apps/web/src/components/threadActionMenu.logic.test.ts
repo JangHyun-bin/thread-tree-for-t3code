@@ -27,6 +27,24 @@ const baseState: ThreadActionMenuState = {
 };
 
 describe("buildThreadActionMenuItems", () => {
+  it("offers duplication during a new run only when an earlier checkpoint is available", () => {
+    const item = (duplicate: NonNullable<ThreadActionMenuState["duplicate"]>, canOperate = true) =>
+      buildThreadActionMenuItems({
+        ...baseState,
+        isRunning: true,
+        hasCompletedRun: false,
+        duplicate,
+        canOperate,
+      }).find((item) => item.id === "duplicate-thread");
+    expect(item("available")).toMatchObject({ label: "Duplicate thread", disabled: false });
+    expect(item("empty")).toMatchObject({
+      label: "Duplicate thread (no completed response yet)",
+      disabled: true,
+    });
+    expect(item("unavailable")?.disabled).toBe(true);
+    expect(item("available", false)?.disabled).toBe(true);
+  });
+
   it.each([false, true])(
     "disables both lifecycle directions without permission (reversed: %s)",
     (reversed) => {

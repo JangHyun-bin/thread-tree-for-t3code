@@ -108,6 +108,12 @@ export function installSidebarTree(root: HTMLElement) {
     const rows = visibleRows();
     const index = rows.indexOf(row);
     if (index < 0) return;
+    const toggleExpansion = () =>
+      (
+        row
+          .closest("[data-thread-item]")
+          ?.querySelector<HTMLElement>("[data-sidebar-disclosure]") ?? row
+      ).click();
     let target: HTMLElement | undefined;
     switch (event.key) {
       case "ArrowDown":
@@ -123,14 +129,14 @@ export function installSidebarTree(root: HTMLElement) {
         target = rows.at(-1);
         break;
       case "ArrowRight":
-        if (row.getAttribute("aria-expanded") === "false") row.click();
+        if (row.getAttribute("aria-expanded") === "false") toggleExpansion();
         else
           target = rows.find(
             (candidate) => candidate.dataset.sidebarParent === row.dataset.sidebarRow,
           );
         break;
       case "ArrowLeft":
-        if (row.getAttribute("aria-expanded") === "true") row.click();
+        if (row.getAttribute("aria-expanded") === "true") toggleExpansion();
         else
           target = rows.find(
             (candidate) => candidate.dataset.sidebarRow === row.dataset.sidebarParent,

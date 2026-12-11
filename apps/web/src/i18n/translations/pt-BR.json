@@ -21311,7 +21311,6 @@
   "5d79960ab601b701": "Escolher atalho",
   "2fbd421139ce3c29": "Voltar",
   "c4828c33d09ed09c": "Avançar",
-  "18600b36873c0a35": "Início do T3 Code",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -23290,5 +23289,12 @@
     },
     " não pode criar códigos de pareamento."
   ],
-  "906ff163a619191c": "Usar um código de pareamento em vez disso"
+  "906ff163a619191c": "Usar um código de pareamento em vez disso",
+  "daaee60952f1eeec": "Duplicar conversa (nenhuma resposta concluída)",
+  "e3b66babdd5c24e8": "Duplicar conversa (histórico indisponível)",
+  "e26bbd582a47ab5a": "Duplicar conversa",
+  "3758635f8cad1f3f": "Não foi possível duplicar a conversa",
+  "7cbef9691a2150d5": "Início do Thread Tree",
+  "54ff0bafaf69d858": "Árvore de conversas",
+  "d8b598e95945dd4c": "Interface não oficial para T3 Code Nightly"
 }

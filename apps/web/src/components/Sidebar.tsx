@@ -3,6 +3,7 @@ import { msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { m } from "../i18n/messages";
 import { useSearchQueryHistoryStore } from "../searchQueryHistoryStore";
 import { attachSidebarTree } from "../lib/sidebarTree";
+import { buildSidebarForkTree, visibleSidebarForkRows } from "./sidebar/forkTree";
 import { type EnvironmentId, type ScopedProjectRef } from "@t3tools/contracts";
 import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import {
@@ -136,6 +137,7 @@ import {
   useAcknowledgeThreadWoke,
   useThreadActions,
 } from "../hooks/useThreadActions";
+import { useDuplicateThread } from "../hooks/useDuplicateThread";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useProjectPin } from "../hooks/useProjectGroupUpdate";
 import { useSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
@@ -472,6 +474,7 @@ function routeThreadOnly(
 
 // Separate hooks cache maps independently of later Sidebar hooks and preserve dnd-kit inputs.
 function useSidebarThreads(input: {
+  readonly forkTreeEnabled: boolean;
   readonly projectScopeKey: string | null;
   readonly scopedProjectKeys: ReadonlySet<string> | null;
   readonly serverConfigs: ReadonlyMap<EnvironmentId, EnvironmentServerConfig>;
@@ -561,7 +564,7 @@ function useSidebarThreads(input: {
       environmentIds: [...serverConfigs.keys()],
       scopedProjectKeys,
     }),
-    expanded: settledShelfExpanded,
+    expanded: settledShelfExpanded || input.forkTreeEnabled,
     visibleCount: settledVisibleCount,
   });
   const shelves = deriveThreadListShelves({
@@ -612,7 +615,39 @@ function useSidebarThreads(input: {
             canShowLess: showAll && hidden.length > 0,
           };
         });
-  const orderedThreads = [
+  const searchableThreads = [
+    ...pinnedThreads,
+    ...activeThreads,
+    ...workingThreads,
+    ...snoozedThreads,
+    ...settledThreads,
+  ];
+  const forkTree = input.forkTreeEnabled ? buildSidebarForkTree(searchableThreads) : null;
+  const [collapsedForks, setCollapsedForks] = useState<ReadonlySet<string>>(() => new Set());
+  const [lastTreeRoute, setLastTreeRoute] = useState<string | null>(null);
+  const treeRoute =
+    routeRowThreadKey !== null && forkTree?.has(routeRowThreadKey) ? routeRowThreadKey : null;
+  if (treeRoute !== lastTreeRoute) {
+    setLastTreeRoute(treeRoute);
+    if (treeRoute !== null && forkTree && collapsedForks.size > 0) {
+      const next = new Set(collapsedForks);
+      let parent = forkTree.get(treeRoute)?.parentKey;
+      while (parent != null) {
+        next.delete(parent);
+        parent = forkTree.get(parent)?.parentKey;
+      }
+      if (next.size !== collapsedForks.size) setCollapsedForks(next);
+    }
+  }
+  const forkRows = forkTree === null ? null : visibleSidebarForkRows(forkTree, collapsedForks);
+  const toggleFork = useStableCallback((key: string) =>
+    setCollapsedForks((previous) => {
+      const next = new Set(previous);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    }),
+  );
+  const orderedThreads = forkRows?.map((row) => row.thread) ?? [
     ...pinnedThreads,
     ...(projectFolders === null
       ? activeThreads
@@ -633,22 +668,25 @@ function useSidebarThreads(input: {
   }
   return {
     ...partition,
+    forkTree,
+    forkRows,
+    collapsedForks,
+    toggleFork,
     threads,
-    searchableThreads: [
-      ...pinnedThreads,
-      ...activeThreads,
-      ...workingThreads,
-      ...snoozedThreads,
-      ...settledThreads,
-    ],
+    searchableThreads,
     settledVisibleCount,
     settledCount,
     olderSettledShelf,
-    hiddenSettledCount,
+    hiddenSettledCount: Math.max(
+      0,
+      input.forkTreeEnabled ? settledCount - settledThreads.length : hiddenSettledCount,
+    ),
     showMoreSettled: () =>
       setSettledTail((current) => ({
         scopeKey: current.scopeKey,
-        count: current.count + THREAD_LIST_SETTLED_PAGE_COUNT,
+        count:
+          (input.forkTreeEnabled ? Math.max(current.count, settledThreads.length) : current.count) +
+          THREAD_LIST_SETTLED_PAGE_COUNT,
       })),
     settledShelfExpanded,
     toggleSettledShelf: () => setSettledShelfExpanded((value) => !value),
@@ -1056,6 +1094,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     },
   });
   const boringSidebarEnabled = useClientSettings((settings) => settings.boringSidebarEnabled);
+  const [forkTreeEnabled, setForkTreeEnabled] = useLocalStorage(
+    "t3code:sidebar:fork-tree",
+    isElectron,
+    Schema.Boolean,
+  );
   const folderRowsMultiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
   const storedRowLayout = useClientSettings((settings) => settings.sidebarRowLayout);
   const newThreadContext = useHandleNewThread();
@@ -1349,6 +1392,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
 
   const {
+    forkTree,
+    forkRows,
+    collapsedForks,
+    toggleFork,
     pinnedThreads,
     draggableThreadKeys,
     activeThreads,
@@ -1384,6 +1431,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     pinnedKeysById,
     activeKeysById,
   } = useSidebarThreads({
+    forkTreeEnabled,
     projectScopeKey,
     scopedProjectKeys,
     serverConfigs,
@@ -1393,12 +1441,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     delegatedUnderParent,
     routeRowThreadKey,
     departingThreadKey,
-    folderGroups: boringSidebarEnabled
-      ? scopedProjectGroups.length === 0
-        ? // An archived project keeps a folder for its active threads, below the rest.
-          [...scopeGroups, ...projectGroups.filter((project) => project.archived)]
-        : scopedProjectGroups
-      : null,
+    folderGroups:
+      !forkTreeEnabled && boringSidebarEnabled
+        ? scopedProjectGroups.length === 0
+          ? // An archived project keeps a folder for its active threads, below the rest.
+            [...scopeGroups, ...projectGroups.filter((project) => project.archived)]
+          : scopedProjectGroups
+        : null,
     keepEmptyFolders: (group) =>
       scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
   });
@@ -1413,13 +1462,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
   const { outlines, groupOutlines, groupOutlinesByGroup, toggleGroup, orderedThreadKeys } =
     useSidebarOutlines({
-      sections: [
-        ["pinned", pinnedThreads],
-        ["active", projectFolders === null ? activeThreads : []],
-        ["working", workingShelfExpanded ? visibleWorkingThreads : []],
-        ["snoozed", snoozedShelfExpanded ? visibleSnoozedThreads : []],
-        ["settled", settledShelfExpanded ? renderedSettledThreads : []],
-      ],
+      sections: forkTreeEnabled
+        ? []
+        : [
+            ["pinned", pinnedThreads],
+            ["active", projectFolders === null ? activeThreads : []],
+            ["working", workingShelfExpanded ? visibleWorkingThreads : []],
+            ["snoozed", snoozedShelfExpanded ? visibleSnoozedThreads : []],
+            ["settled", settledShelfExpanded ? renderedSettledThreads : []],
+          ],
       routeKey: routeRowThreadKey,
       threadKeys: allOrderedThreadKeys,
       projects: logicalProjectKeys,
@@ -2212,6 +2263,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const canShowEmptyState =
     !isSearchingThreads &&
     !hasProjectFolders &&
+    !forkRows?.length &&
     pinnedThreads.length + activeThreads.length + workingThreads.length + snoozedThreads.length ===
       0 &&
     (settledCount === 0 || scopedProjectGroups.length > 0);
@@ -2228,6 +2280,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       ),
   );
   const sidebarListItemsFresh = ((): readonly SidebarListItem[] => {
+    if (forkRows !== null)
+      return forkRows.map(({ key }) => ({
+        kind: "thread",
+        key,
+        section: sectionByThreadKey.get(key)!,
+      }));
     const rowsOf = (
       list: readonly EnvironmentThreadShell[],
       section: SidebarSection,
@@ -3046,6 +3104,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     },
   );
 
+  const duplicateThread = useDuplicateThread();
+  const latestContextMenuRequest = useRef(0);
   const handleThreadContextMenu = useStableCallback(
     (
       threadRef: ScopedThreadRef,
@@ -3056,6 +3116,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       void (async () => {
         const api = readLocalApi();
         if (!api) return;
+        const request = ++latestContextMenuRequest.current;
         const threadKey = scopedThreadKey(threadRef);
         const selectionState = useThreadSelectionStore.getState();
         // Search results are not selectable rows, so they always act on their own thread.
@@ -3072,6 +3133,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           threadByKeyRef.current.get(threadKey) ??
           searchableThreads.find((candidate) => threadShellKey(candidate) === threadKey);
         if (!thread) return;
+        const canOperate = readEnvironmentScope(
+          threadRef.environmentId,
+          AuthOrchestrationOperateScope,
+        );
+        const duplicate = canOperate ? await duplicateThread.availability(thread) : "available";
+        if (request !== latestContextMenuRequest.current) return;
         const threadWorkspacePath =
           thread.worktreePath ??
           projectByKey.get(`${thread.environmentId}:${thread.projectId}`)?.workspaceRoot ??
@@ -3103,10 +3170,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         const clicked = await settlePromise(() =>
           api.contextMenu.show(
             buildThreadActionMenuItems({
-              canOperate: readEnvironmentScope(
-                threadRef.environmentId,
-                AuthOrchestrationOperateScope,
-              ),
+              canOperate,
+              duplicate,
               canTriage: threadTriagePermitted(threadRef.environmentId),
               ...(groups ? { grouped: !!thread.group, groups } : {}),
               branch: thread.branch ?? null,
@@ -3277,6 +3342,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 }),
               );
             }
+            return;
+          }
+          case "duplicate-thread": {
+            if (!canOperate || duplicate !== "available") return;
+            const pathname = router.latestLocation.pathname;
+            const target = await duplicateThread.duplicate(thread);
+            if (target && router.latestLocation.pathname === pathname)
+              await navigateToThread(target);
             return;
           }
           case "rename":
@@ -3523,6 +3596,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           <SidebarGroup className="z-[1]">
             <SidebarThreadHeader
               hasProjects={projectGroups.length > 0}
+              forkTreeEnabled={forkTreeEnabled}
+              onToggleForkTree={() => {
+                if (isSearchingThreads) clearThreadSearch();
+                setForkTreeEnabled((value) => !value);
+              }}
               projectScope={
                 <SidebarProjectScopeMenu
                   scopeGroups={scopeGroups}
@@ -3743,22 +3821,26 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       );
                       const isCard =
                         section === "active" || section === "pinned" || section === "working";
+                      const forkRow = forkTree?.get(threadKey);
                       const outline = outlines.get(threadKey);
-                      const rowVariant = outline
-                        ? "outline"
-                        : folderRow
-                          ? folderRowsMultiline
-                            ? "folder-multiline"
-                            : "folder"
-                          : isCard
-                            ? "card"
-                            : "slim";
+                      const rowVariant = forkRow
+                        ? "slim"
+                        : outline
+                          ? "outline"
+                          : folderRow
+                            ? folderRowsMultiline
+                              ? "folder-multiline"
+                              : "folder"
+                            : isCard
+                              ? "card"
+                              : "slim";
                       return (
                         <MemoSortableThreadRow
                           key={threadKey}
                           sortableId={threadKey}
                           contextDrag={isContextDrag}
                           sortableDisabled={
+                            forkRow !== undefined ||
                             renamingThreadKey === threadKey ||
                             !draggableThreadKeys.has(threadKey) ||
                             optimisticDrop !== null
@@ -3779,12 +3861,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           activeGroup={outline?.active}
                           layout={outline?.differences.layout ?? rowLayout}
                           section={section}
+                          forkDepth={forkRow?.depth}
+                          forkExpanded={
+                            forkRow?.hasChildren ? !collapsedForks.has(threadKey) : undefined
+                          }
+                          onToggleFork={forkRow?.hasChildren ? toggleFork : undefined}
                           navigationParent={
-                            outline?.id ??
-                            folderRow ??
-                            (section === "working" || section === "snoozed" || section === "settled"
-                              ? `shelf:${section}`
-                              : undefined)
+                            forkRow
+                              ? (forkRow.parentKey ?? undefined)
+                              : (outline?.id ??
+                                folderRow ??
+                                (section === "working" ||
+                                section === "snoozed" ||
+                                section === "settled"
+                                  ? `shelf:${section}`
+                                  : undefined))
                           }
                           variantAction={
                             section === "snoozed"
@@ -4139,12 +4230,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     }
                     return items;
                   })()}
-                  {settledShelfExpanded && hiddenSettledCount > 0 ? (
+                  {(forkTreeEnabled || settledShelfExpanded) && hiddenSettledCount > 0 ? (
                     <li className="list-none">
                       <button
                         type="button"
                         data-sidebar-row="settled:more"
-                        data-sidebar-parent="shelf:settled"
+                        data-sidebar-parent={forkTreeEnabled ? undefined : "shelf:settled"}
                         aria-disabled={olderSettledShelf.loading}
                         onClick={() => {
                           if (olderSettledShelf.loading) return;

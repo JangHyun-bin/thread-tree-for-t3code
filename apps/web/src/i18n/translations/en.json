@@ -21024,7 +21024,6 @@
   "5d79960ab601b701": "Choose shortcut",
   "2fbd421139ce3c29": "Go back",
   "c4828c33d09ed09c": "Go forward",
-  "18600b36873c0a35": "T3 Code home",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -22982,5 +22981,12 @@
     },
     " cannot create pairing codes."
   ],
-  "906ff163a619191c": "Use a pairing code instead"
+  "906ff163a619191c": "Use a pairing code instead",
+  "daaee60952f1eeec": "Duplicate thread (no completed response yet)",
+  "e3b66babdd5c24e8": "Duplicate thread (history unavailable)",
+  "e26bbd582a47ab5a": "Duplicate thread",
+  "3758635f8cad1f3f": "Could not duplicate thread",
+  "7cbef9691a2150d5": "Thread Tree home",
+  "54ff0bafaf69d858": "Thread tree",
+  "d8b598e95945dd4c": "Unofficial frontend for T3 Code Nightly"
 }

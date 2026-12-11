@@ -51,6 +51,7 @@ import {
   interruptThreadTurn,
   promoteQueuedRun,
   revertThreadCheckpoint,
+  forkThreadFromRun,
   resumeThreadQueue,
   startThreadTurn,
   stopThreadSession,
@@ -155,6 +156,38 @@ const makeSupervisor = Effect.fn("TestEnvironmentCommands.makeSupervisor")(funct
 });
 
 describe("V2 environment commands", () => {
+  it.effect(
+    "forks the latest completed checkpoint from the sidebar and the chosen run from a response",
+    () =>
+      Effect.gen(function* () {
+        const commands: OrchestrationV2Command[] = [];
+        const supervisor = yield* makeSupervisor({ commands, projects: [] });
+        const targetThreadId = ThreadId.make("child");
+        for (const runId of [null, RunId.make("chosen")]) {
+          yield* forkThreadFromRun({
+            commandId: CommandId.make(runId ?? "latest"),
+            sourceThreadId: v2ThreadId,
+            targetThreadId,
+            runId,
+          }).pipe(Effect.provideService(EnvironmentSupervisor.EnvironmentSupervisor, supervisor));
+        }
+        expect(commands).toMatchObject([
+          {
+            type: "thread.fork",
+            sourceThreadId: v2ThreadId,
+            targetThreadId,
+            sourcePoint: { type: "latest_stable" },
+          },
+          {
+            type: "thread.fork",
+            sourceThreadId: v2ThreadId,
+            targetThreadId,
+            sourcePoint: { type: "run", runId: "chosen" },
+          },
+        ]);
+      }),
+  );
+
   it.effect("distinguishes sending a selected queued message from resuming queue order", () =>
     Effect.gen(function* () {
       const commands: OrchestrationV2Command[] = [];

@@ -230,6 +230,72 @@ function threadShell(projectId: ProjectId, index: number): EnvironmentThreadShel
   });
 }
 
+it("switches to the fork tree, folds descendants, and follows fork parents with the keyboard", async () => {
+  using cleanup = new DisposableStack();
+  const viewKey = "t3code:sidebar:fork-tree";
+  const previousView = localStorage.getItem(viewKey);
+  localStorage.removeItem(viewKey);
+  cleanup.defer(() => {
+    if (previousView === null) localStorage.removeItem(viewKey);
+    else localStorage.setItem(viewKey, previousView);
+  });
+  const current = project("project");
+  const parent = threadShell(current.id, 0);
+  const child = {
+    ...threadShell(current.id, 1),
+    lineage: {
+      rootThreadId: parent.id,
+      parentThreadId: parent.id,
+      relationshipToParent: "fork" as const,
+    },
+  };
+  const grandchild = {
+    ...threadShell(current.id, 2),
+    lineage: { ...child.lineage, parentThreadId: child.id },
+  };
+  const routeThreadRef = { environmentId: current.environmentId, threadId: parent.id };
+  vi.mocked(useProjects).mockReturnValue([current]);
+  vi.mocked(useQuietThreadShells).mockReturnValue([grandchild, child, parent]);
+  vi.mocked(useThreadRouteTarget).mockReturnValue({ kind: "server", threadRef: routeThreadRef });
+  vi.mocked(useHandleNewThread).mockReturnValue({
+    activeDraftThread: null,
+    activeThread: null,
+    defaultProjectRef: { environmentId: current.environmentId, projectId: current.id },
+    defaultProjectFallbackReady: true,
+    handleNewThread: vi.fn(),
+    routeDraftId: null,
+    routeThreadRef,
+  });
+  await using screen = await render(
+    <SidebarProvider>
+      <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+    </SidebarProvider>,
+  );
+  const toggle = screen.getByRole("button", { name: "Thread tree", exact: true });
+  const row = (index: number) =>
+    [
+      ...screen.container.querySelectorAll<HTMLElement>(
+        `[data-sidebar-row="local:thread-${index}"]`,
+      ),
+    ].find((element) => !element.closest('[inert], [aria-hidden="true"]')) ?? null;
+  await toggle.click();
+  await expect.element(toggle).toHaveAttribute("aria-pressed", "true");
+  expect(row(1)?.dataset.sidebarParent).toBe("local:thread-0");
+  expect(row(2)?.dataset.sidebarParent).toBe("local:thread-1");
+  await screen.getByRole("button", { name: "Collapse Thread 1", exact: true }).click();
+  await vi.waitFor(() => expect(row(2)).toBeNull());
+  row(1)!.focus();
+  await userEvent.keyboard("{ArrowRight}");
+  expect(row(2)).not.toBeNull();
+  await userEvent.keyboard("{ArrowRight}");
+  expect(document.activeElement).toBe(row(2));
+  await userEvent.keyboard("{ArrowLeft}");
+  expect(document.activeElement).toBe(row(1));
+  await toggle.click();
+  await expect.element(toggle).toHaveAttribute("aria-pressed", "false");
+  expect(row(1)?.dataset.sidebarParent).toBeUndefined();
+});
+
 describe("sidebar render isolation", () => {
   // regression: #33100 Cmd+J re-rendered every sidebar row, which took hundreds of ms with many threads
   it("does not re-render thread rows when a quick Mod shortcut opens and focuses the terminal", async () => {

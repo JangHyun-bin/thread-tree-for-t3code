@@ -15,7 +15,13 @@ import {
   createThreadEnvironmentAtoms,
   createThreadFamilyAtoms,
 } from "@t3tools/client-runtime/state/threads";
-import type { EnvironmentId, OrchestrationV2ThreadShell, ThreadId } from "@t3tools/contracts";
+import {
+  ORCHESTRATION_V2_WS_METHODS,
+  type EnvironmentId,
+  type OrchestrationV2ThreadShell,
+  type ThreadId,
+} from "@t3tools/contracts";
+import { createEnvironmentRpcQueryAtomFamily } from "@t3tools/client-runtime/state/runtime";
 import * as Option from "effect/Option";
 import { AsyncResult, Atom } from "effect/reactivity";
 
@@ -25,6 +31,12 @@ import { connectionAtomRuntime } from "../connection/runtime";
 import { serverEnvironment } from "./server";
 import { environmentShell } from "./shell";
 import { environmentPresentations } from "./presentation";
+
+export const threadForkProjection = createEnvironmentRpcQueryAtomFamily(connectionAtomRuntime, {
+  label: "web:sidebar:fork-source-runs",
+  tag: ORCHESTRATION_V2_WS_METHODS.getThreadProjection,
+  idleTtlMs: 0,
+});
 
 export const threadFamilies = createThreadFamilyAtoms(
   connectionAtomRuntime,
