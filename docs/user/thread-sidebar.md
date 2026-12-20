@@ -137,4 +137,21 @@ Ask a quick side question about a thread without polluting its history. A side c
 
 ## Thread tree
 
-Turn on **Thread tree** in the sidebar header to see each conversation under the thread it forked from. Use the arrow beside a parent to collapse its children. Open a child to expand its path. Right-click a thread and choose **Duplicate thread** to continue in a new child from the last completed response. The child shares its parent's working directory.
+Select **Thread tree** beside Search to switch between the standard sidebar and the tree. The source build provides **Tasks** and **Forks**. The original v0.1.0 ZIP has the fork tree only.
+
+### Group conversations by task
+
+In **Tasks**, the folder button beside a thread opens **Assign task**. Choose a project on the same environment, enter or select a task name, then save. For example, give three conversations in Website the task Search. Fold Search to hide those conversations together, or select the crosshair to focus on just those three. Select **Exit focus** to return.
+
+- Project and task arrows fold each level separately. A collapsed row shows how many conversations need attention, are in progress, or have a completed response. The last number is the total. A completed response can still require follow-up.
+- The pin button shows pinned conversations in their branches. **Needs attention** shows input, approval, requests, failures, and usage limits. The history button opens snoozed and settled conversations. These views keep your usual folds intact.
+- Use Left and Right to close or open a branch and move to a parent or child. Jumping to a conversation from Search reveals its path.
+- **Use default** removes an assignment. The default uses the thread's group name first, then the loaded parent’s task within the same project and environment. Other threads appear under **Unassigned**.
+- Assignments only affect the sidebar on this client. They leave the working directory, project membership, and fork history intact. **Task layout → Undo last task change** restores the previous assignments until you reload.
+- **Export task layout** saves manual assignments as JSON with thread and project identifiers and task names. Keep it private. **Import task layout** merges those assignments and replaces entries with the same keys. The count shows how many match currently loaded conversations. An import cannot connect a missing environment or copy conversations.
+
+For higher contrast, import [Black Focus](black-focus.json) from **Settings → Appearance → Create theme**. Blue marks the selected branch, mint indicates work in progress, amber highlights requests, and red marks failures. Icons and text remain visible.
+
+### Follow a fork
+
+In **Forks**, use the arrow beside a parent to collapse its children. Open a child to expand its path. Right-click a thread and choose **Duplicate thread** to continue in a new child from the last completed response. The child shares its parent's working directory.

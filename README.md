@@ -1,10 +1,21 @@
 # Thread Tree — an unofficial frontend for T3 Code Nightly
 
-Right-click a conversation, choose **Duplicate thread**, and continue from its last completed response in a new child. Duplicate the same parent twice to explore two alternatives. Duplicate either child to go one level deeper.
+Use **Tasks** to group existing conversations by project and task. Use **Forks** to see which conversation each experiment came from. Switch between them beside **Search** without moving files or duplicating conversations.
+
+The source build includes both views. The published **v0.1.0** ZIP includes the fork tree only.
 
 This project is independent of T3 Tools, Inc. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.
 
-## Install on desktop
+## Use the task view
+
+1. [Build this branch](#build-from-source) and select the resulting folder in **View → Use Custom Frontend…**. Open **Thread tree** beside **Search** and choose **Tasks**.
+2. Use the folder button on a thread to assign a display project and a task. Choose an existing name or type a new one. A fork in the same project can inherit its parent’s task.
+3. Fold any project or task. Counts show requests that need attention, work in progress, and completed responses. Use the crosshair to focus on one task. **Pinned threads** and **Needs attention** keep the same hierarchy.
+4. Use **Task layout → Export task layout** to save your assignments. The file contains identifiers and task names. Keep it private. Importing it on another client requires access to the same environment for the threads to match.
+
+For a black background with sky blue selection, mint progress, and amber prompts, import [Black Focus](docs/user/black-focus.json) under **Settings → Appearance → Create theme**. [Full sidebar guide](docs/user/thread-sidebar.md#thread-tree)
+
+## Install the published fork tree on desktop
 
 1. Use T3 Code Nightly **0.1.16-nightly.20261211.6042**. This is the host version targeted by Thread Tree v0.1.0. [Official Nightly release](https://github.com/pingdotgg/t3code/releases/tag/v0.1.16-nightly.20261211.6042)
 2. Download **thread-tree-v0.1.0-nightly.6042.zip** from [Thread Tree releases](https://github.com/JangHyun-bin/thread-tree-for-t3code/releases/tag/v0.1.0) and extract it.
@@ -23,13 +34,15 @@ This project is independent of T3 Tools, Inc. It is not affiliated with, endorse
 
 ## 한국어 사용법
 
-Nightly에서 ZIP을 풀고 **View → Use Custom Frontend…**로 `index.html`이 있는 **Thread Tree** 폴더를 선택. 왼쪽에서 원본을 우클릭하고 **Thread 복제**를 선택하면 마지막으로 완료된 답변까지 이어받은 새 대화가 열림. A를 두 번 복제하면 B와 C가 A 아래에, B를 복제하면 D가 B 아래에 표시됨. 각 대화는 독립적으로 이어지고 작업 폴더는 공유됨.
+현재 branch를 build한 뒤 **Thread tree → 작업**를 선택하면 project 아래에 업무와 대화가 표시됨. 대화 오른쪽에서 업무를 지정하고, 업무 옆의 조준점으로 한 업무에 집중할 수 있음. 실제 작업 경로와 fork 관계는 유지됨. **업무 분류**에서 분류 내보내기와 마지막 변경 취소가 가능함.
+
+기존 v0.1.0 ZIP은 fork 보기만 지원함. Nightly에서 ZIP을 풀고 **View → Use Custom Frontend…**로 `index.html`이 있는 **Thread Tree** 폴더를 선택. 왼쪽에서 원본을 우클릭하고 **Thread 복제**를 선택하면 마지막으로 완료된 답변까지 이어받은 새 대화가 열림. A를 두 번 복제하면 B와 C가 A 아래에, B를 복제하면 D가 B 아래에 표시됨. 각 대화는 독립적으로 이어지고 작업 폴더는 공유됨.
 
 ## Build from source
 
 The distribution uses the web frontend at upstream commit [82d0ef7](https://github.com/pingdotgg/t3code/commit/82d0ef70f0d573d09a022922cf5755ead0723acb). The desktop host and backend come from the official Nightly installation.
 
-With Node.js **26.14.0** and pnpm **12.26.0** installed, run these commands from a checkout of this release:
+With Node.js **26.14.0** and pnpm **12.26.0** installed, run these commands from the repository root.
 
 ```sh
 pnpm install --frozen-lockfile

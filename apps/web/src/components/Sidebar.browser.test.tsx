@@ -230,6 +230,101 @@ function threadShell(projectId: ProjectId, index: number): EnvironmentThreadShel
   });
 }
 
+it("organizes existing threads into tasks without changing the fork or pin", async () => {
+  using cleanup = new DisposableStack();
+  for (const key of [
+    "t3code:sidebar:fork-tree",
+    "thread-tree:task-mode",
+    "thread-tree:assignments:v1",
+    "thread-tree:expanded:v1",
+  ]) {
+    const value = localStorage.getItem(key);
+    localStorage.removeItem(key);
+    cleanup.defer(() =>
+      value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value),
+    );
+  }
+  const style = document.createElement("style");
+  style.textContent = appCss;
+  document.head.append(style);
+  cleanup.defer(() => style.remove());
+  await using _viewport = await useDesktopViewport();
+  localStorage.setItem("t3code:sidebar:fork-tree", "true");
+  localStorage.setItem("thread-tree:task-mode", "true");
+  const current = project("project");
+  const parent = { ...threadShell(current.id, 0), pinnedAt: "2026-01-10T00:00:00.000Z" };
+  const child = {
+    ...threadShell(current.id, 1),
+    lineage: {
+      rootThreadId: parent.id,
+      parentThreadId: parent.id,
+      relationshipToParent: "fork" as const,
+    },
+  };
+  const request = { ...threadShell(current.id, 2), hasPendingUserInput: true };
+  const routeThreadRef = { environmentId: current.environmentId, threadId: parent.id };
+  vi.mocked(useProjects).mockReturnValue([current]);
+  vi.mocked(useQuietThreadShells).mockReturnValue([parent, child, request]);
+  vi.mocked(useThreadRouteTarget).mockReturnValue({ kind: "server", threadRef: routeThreadRef });
+  vi.mocked(useHandleNewThread).mockReturnValue({
+    activeDraftThread: null,
+    activeThread: null,
+    defaultProjectRef: { environmentId: current.environmentId, projectId: current.id },
+    defaultProjectFallbackReady: true,
+    handleNewThread: vi.fn(),
+    routeDraftId: null,
+    routeThreadRef,
+  });
+  await using screen = await render(
+    <SidebarProvider>
+      <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+    </SidebarProvider>,
+  );
+  const button = (name: string) => screen.getByRole("button", { name, exact: true });
+  const rows = () =>
+    Array.from(
+      screen.container.querySelectorAll<HTMLElement>('[data-sidebar-row^="local:thread-"]'),
+    )
+      .filter((row) => !row.closest('[inert], [aria-hidden="true"]'))
+      .map((row) => row.dataset.sidebarRow);
+  await button("Assign task to Thread 0").click();
+  await page.getByPlaceholder("New or existing task").fill("Camera");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.element(button("Camera")).toHaveAttribute("aria-expanded", "true");
+  expect(JSON.parse(localStorage.getItem("thread-tree:assignments:v1")!)).toEqual({
+    "local:thread-0": { project: "local:project", task: "Camera" },
+  });
+  await button("Focus on Camera").click();
+  await vi.waitFor(() => expect(rows()).toEqual(["local:thread-0", "local:thread-1"]));
+  await button("Camera").click();
+  await vi.waitFor(() => expect(rows()).toEqual([]));
+  button("Camera").element().focus();
+  await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+  expect(document.activeElement?.getAttribute("data-sidebar-row")).toBe("local:thread-0");
+  await userEvent.keyboard("{ArrowLeft}");
+  expect(document.activeElement).toBe(button("Camera").element());
+  await button("Exit focus").click();
+  await button("Needs attention").click();
+  await vi.waitFor(() => expect(rows()).toEqual(["local:thread-2"]));
+  await button("Pinned threads").click();
+  await vi.waitFor(() => expect(rows()).toEqual(["local:thread-0"]));
+  await button("Forks").click();
+  await vi.waitFor(() =>
+    expect(
+      screen.container
+        .querySelector('[data-sidebar-row="local:thread-1"]')
+        ?.getAttribute("data-sidebar-parent"),
+    ).toBe("local:thread-0"),
+  );
+  await button("Tasks").click();
+  await button("Task layout").click();
+  await page.getByText("Undo last task change", { exact: true }).click();
+  await vi.waitFor(() =>
+    expect(JSON.parse(localStorage.getItem("thread-tree:assignments:v1") ?? "{}")).toEqual({}),
+  );
+  await expect.element(button("Unassigned")).toBeVisible();
+});
+
 it("switches to the fork tree, folds descendants, and follows fork parents with the keyboard", async () => {
   using cleanup = new DisposableStack();
   const viewKey = "t3code:sidebar:fork-tree";

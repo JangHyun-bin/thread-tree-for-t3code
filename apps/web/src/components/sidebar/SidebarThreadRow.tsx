@@ -53,6 +53,7 @@ import {
   CircleDotDashedIcon,
   ClockIcon,
   FolderGit2Icon,
+  FolderInputIcon,
   GitBranchIcon,
   MessageCircleQuestionIcon,
   PinIcon,
@@ -693,6 +694,7 @@ type SidebarThreadRowProps = {
   forkDepth?: number | undefined;
   forkExpanded?: boolean | undefined;
   onToggleFork?: ((key: string) => void) | undefined;
+  onAssignTask?: ((key: string) => void) | undefined;
   variantAction: SidebarSweepAction;
   settlementSupported: boolean;
   snoozeSupported: boolean;
@@ -927,13 +929,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     wokeAtDate !== null &&
     (lastVisitedDate === null || lastVisitedDate < wokeAtDate) &&
     thread.settledOverride !== "settled";
-  const shouldRecede = shouldRecedeThreadListRow({
-    status,
-    isUnread,
-    isWoke,
-    isActive: props.isActive,
-    isSelected,
-  });
+  const shouldRecede =
+    !props.onAssignTask &&
+    shouldRecedeThreadListRow({
+      status,
+      isUnread,
+      isWoke,
+      isActive: props.isActive,
+      isSelected,
+    });
   const runStatus =
     status === "preparing" || status === "working"
       ? {
@@ -944,7 +948,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                 ? gt({ context: "thread status: working on a goal" })`Goal`
                 : gt({ context: "thread status" })`Working`,
           icon: "working" as const,
-          className: "text-info-foreground",
+          className: props.onAssignTask ? "text-success-foreground" : "text-info-foreground",
         }
       : status === "waiting"
         ? {
@@ -962,13 +966,17 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             ? {
                 label: gt({ context: "thread status: needs user input" })`Input`,
                 icon: "input" as const,
-                className: "text-indigo-600 dark:text-indigo-300",
+                className: props.onAssignTask
+                  ? "text-warning-foreground"
+                  : "text-indigo-600 dark:text-indigo-300",
               }
             : status === "request"
               ? {
                   label: gt({ context: "thread status: guest request" })`Request`,
                   icon: "request" as const,
-                  className: "text-guest-foreground",
+                  className: props.onAssignTask
+                    ? "text-warning-foreground"
+                    : "text-guest-foreground",
                 }
               : status === "limited"
                 ? {
@@ -1247,7 +1255,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         props.layout[line].some((token) => token.id === "title") &&
         props.layout[line].some((token) => token.id === "spacer"),
     );
-  // Cards can let a long title wrap onto a second line; slim and folder rows stay one line.
+  // Cards follow their saved layout. Task rows give long titles a second line.
   const titleWraps =
     variant === "card" &&
     (["top", "middle", "bottom"] as const).some((line) =>
@@ -1268,12 +1276,18 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       className={cn(
         "min-w-0 text-start text-sm transition-opacity motion-reduce:transition-none",
         sidebarRowItemFlexClassName({ id: "title", form: null, key: "title" }, titleStretches),
-        shouldRecede ? "font-normal" : "font-medium",
+        shouldRecede || (props.onAssignTask && !props.isActive && !isUnread)
+          ? "font-normal"
+          : "font-medium",
         isRegeneratingTitle
           ? "relative truncate text-muted-foreground"
           : variant !== "slim"
             ? cn(
-                titleWraps ? "line-clamp-2 break-words whitespace-normal" : "truncate",
+                props.onAssignTask
+                  ? "line-clamp-2 break-keep whitespace-normal [overflow-wrap:anywhere]"
+                  : titleWraps
+                    ? "line-clamp-2 break-words whitespace-normal"
+                    : "truncate",
                 shouldRecede
                   ? "text-sidebar-foreground/75 group-hover/sidebar-row:text-sidebar-foreground group-focus-visible/sidebar-row:text-sidebar-foreground"
                   : status === "failed" && !isUnread && !isWoke
@@ -1783,6 +1797,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           "list-none",
           !outline && skipOffscreenClassName,
           props.forkDepth !== undefined && "flex items-center",
+          props.onAssignTask &&
+            "relative ms-8 flex items-center border-s border-sidebar-border ps-2 before:absolute before:start-0 before:top-1/2 before:w-2 before:border-t before:border-sidebar-border",
           sortable?.isDragging && "relative z-20",
           props.followsGroupDrag && "z-20 bg-sidebar",
           // A dragged row sits at the depth the drop gives it.
@@ -1851,13 +1867,17 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               aria-busy={isRegeneratingTitle || undefined}
               className={cn(
                 rowSurfaceClassName,
-                props.forkDepth !== undefined && "min-w-0 flex-1",
+                (props.forkDepth !== undefined || props.onAssignTask) && "min-w-0 flex-1",
                 outline && skipOffscreenClassName,
                 multiline
                   ? "flex flex-col justify-center px-2.5 py-1.5"
                   : "flex h-9 items-center gap-2.5 px-2.5",
                 // Lines titles up with the folder name, past its chevron and icon.
-                outline ? "ps-3" : inFolder && "ps-9",
+                props.onAssignTask
+                  ? "h-auto min-h-9 gap-1.5 py-1.5 ps-2"
+                  : outline
+                    ? "ps-3"
+                    : inFolder && "ps-9",
               )}
               onClick={handleClick}
               onPointerEnter={intentPrefetch.onPointerEnter}
@@ -2080,6 +2100,24 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           </div>
           {multiline ? metaLine : null}
         </ThreadHoverCardTrigger>
+        {props.onAssignTask ? (
+          <SharedTooltipTrigger
+            label={gt`Assign task`}
+            render={
+              <Button
+                size="icon-xs"
+                variant="ghost-muted"
+                data-sidebar-action-for={threadKey}
+                className="shrink-0"
+                aria-label={gt`Assign task to ${{ name: thread.title }}`}
+
+                onClick={() => props.onAssignTask?.(threadKey)}
+              >
+                <FolderInputIcon className="size-3.5" />
+              </Button>
+            }
+          />
+        ) : null}
       </li>
     );
   }

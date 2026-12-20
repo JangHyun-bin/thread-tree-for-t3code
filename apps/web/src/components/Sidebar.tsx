@@ -4,6 +4,8 @@ import { m } from "../i18n/messages";
 import { useSearchQueryHistoryStore } from "../searchQueryHistoryStore";
 import { attachSidebarTree } from "../lib/sidebarTree";
 import { buildSidebarForkTree, visibleSidebarForkRows } from "./sidebar/forkTree";
+import { TaskBranchRow, TaskEmptyState, TaskTreeToolbar } from "./sidebar/SidebarTaskTree";
+import { useSidebarTaskTree } from "./sidebar/useSidebarTaskTree";
 import { type EnvironmentId, type ScopedProjectRef } from "@t3tools/contracts";
 import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import {
@@ -475,6 +477,8 @@ function routeThreadOnly(
 // Separate hooks cache maps independently of later Sidebar hooks and preserve dnd-kit inputs.
 function useSidebarThreads(input: {
   readonly forkTreeEnabled: boolean;
+  readonly tasksEnabled: boolean;
+  readonly projectNames: ReadonlyMap<string, string>;
   readonly projectScopeKey: string | null;
   readonly scopedProjectKeys: ReadonlySet<string> | null;
   readonly serverConfigs: ReadonlyMap<EnvironmentId, EnvironmentServerConfig>;
@@ -622,7 +626,15 @@ function useSidebarThreads(input: {
     ...snoozedThreads,
     ...settledThreads,
   ];
-  const forkTree = input.forkTreeEnabled ? buildSidebarForkTree(searchableThreads) : null;
+  const taskTree = useSidebarTaskTree({
+    enabled: input.tasksEnabled,
+    threads: searchableThreads,
+    history: new Set([...snoozedThreads, ...settledThreads].map(threadShellKey)),
+    projectNames: input.projectNames,
+    routeKey: routeRowThreadKey,
+  });
+  const forkTree =
+    input.forkTreeEnabled && !input.tasksEnabled ? buildSidebarForkTree(searchableThreads) : null;
   const [collapsedForks, setCollapsedForks] = useState<ReadonlySet<string>>(() => new Set());
   const [lastTreeRoute, setLastTreeRoute] = useState<string | null>(null);
   const treeRoute =
@@ -647,15 +659,17 @@ function useSidebarThreads(input: {
       return next;
     }),
   );
-  const orderedThreads = forkRows?.map((row) => row.thread) ?? [
-    ...pinnedThreads,
-    ...(projectFolders === null
-      ? activeThreads
-      : projectFolders.flatMap((folder) => folder.threads)),
-    ...visibleWorkingThreads,
-    ...visibleSnoozedThreads,
-    ...renderedSettledThreads,
-  ];
+  const orderedThreads = input.tasksEnabled
+    ? taskTree.visible
+    : (forkRows?.map((row) => row.thread) ?? [
+        ...pinnedThreads,
+        ...(projectFolders === null
+          ? activeThreads
+          : projectFolders.flatMap((folder) => folder.threads)),
+        ...visibleWorkingThreads,
+        ...visibleSnoozedThreads,
+        ...renderedSettledThreads,
+      ]);
   const sectionByThreadKey = new Map<string, SidebarSection>();
   for (const [list, section] of [
     [pinnedThreads, "pinned"],
@@ -668,6 +682,7 @@ function useSidebarThreads(input: {
   }
   return {
     ...partition,
+    taskTree,
     forkTree,
     forkRows,
     collapsedForks,
@@ -1099,6 +1114,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     isElectron,
     Schema.Boolean,
   );
+  const [taskMode, setTaskMode] = useLocalStorage(
+    "thread-tree:task-mode",
+    isElectron,
+    Schema.Boolean,
+  );
+  const tasksEnabled = forkTreeEnabled && taskMode;
   const folderRowsMultiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
   const storedRowLayout = useClientSettings((settings) => settings.sidebarRowLayout);
   const newThreadContext = useHandleNewThread();
@@ -1392,6 +1413,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
 
   const {
+    taskTree,
     forkTree,
     forkRows,
     collapsedForks,
@@ -1432,6 +1454,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     activeKeysById,
   } = useSidebarThreads({
     forkTreeEnabled,
+    tasksEnabled,
+    projectNames: projectDisplayNameByKey,
     projectScopeKey,
     scopedProjectKeys,
     serverConfigs,
@@ -2263,6 +2287,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const canShowEmptyState =
     !isSearchingThreads &&
     !hasProjectFolders &&
+    !tasksEnabled &&
     !forkRows?.length &&
     pinnedThreads.length + activeThreads.length + workingThreads.length + snoozedThreads.length ===
       0 &&
@@ -2280,6 +2305,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       ),
   );
   const sidebarListItemsFresh = ((): readonly SidebarListItem[] => {
+    if (tasksEnabled)
+      return allOrderedThreadKeys.map((key) => ({
+        kind: "thread",
+        key,
+        section: sectionByThreadKey.get(key)!,
+      }));
     if (forkRows !== null)
       return forkRows.map(({ key }) => ({
         kind: "thread",
@@ -3640,6 +3671,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               activeSearchResultIndex={activeSearchResultIndex}
               onClearSearch={clearThreadSearch}
             />
+            {forkTreeEnabled && !isSearchingThreads ? (
+              <TaskTreeToolbar
+                tree={taskTree}
+                tasks={taskMode}
+                onMode={setTaskMode}
+                projects={projectDisplayNameByKey}
+              />
+            ) : null}
           </SidebarGroup>
         }
       >
@@ -3823,23 +3862,26 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         section === "active" || section === "pinned" || section === "working";
                       const forkRow = forkTree?.get(threadKey);
                       const outline = outlines.get(threadKey);
-                      const rowVariant = forkRow
-                        ? "slim"
-                        : outline
-                          ? "outline"
-                          : folderRow
-                            ? folderRowsMultiline
-                              ? "folder-multiline"
-                              : "folder"
-                            : isCard
-                              ? "card"
-                              : "slim";
+                      const rowVariant = tasksEnabled
+                        ? "folder"
+                        : forkRow
+                          ? "slim"
+                          : outline
+                            ? "outline"
+                            : folderRow
+                              ? folderRowsMultiline
+                                ? "folder-multiline"
+                                : "folder"
+                              : isCard
+                                ? "card"
+                                : "slim";
                       return (
                         <MemoSortableThreadRow
                           key={threadKey}
                           sortableId={threadKey}
                           contextDrag={isContextDrag}
                           sortableDisabled={
+                            tasksEnabled ||
                             forkRow !== undefined ||
                             renamingThreadKey === threadKey ||
                             !draggableThreadKeys.has(threadKey) ||
@@ -3861,6 +3903,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           activeGroup={outline?.active}
                           layout={outline?.differences.layout ?? rowLayout}
                           section={section}
+                          onAssignTask={tasksEnabled ? taskTree.edit : undefined}
                           forkDepth={forkRow?.depth}
                           forkExpanded={
                             forkRow?.hasChildren ? !collapsedForks.has(threadKey) : undefined
@@ -3973,6 +4016,32 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         onDraftContextMenu={handleDraftContextMenu}
                       />,
                     ];
+                    if (tasksEnabled) {
+                      for (const row of taskTree.rows) {
+                        if (row.kind === "thread") {
+                          items.push(
+                            renderThreadRow(
+                              row.member.thread,
+                              sectionByThreadKey.get(row.member.key)!,
+                              row.parent,
+                            ),
+                          );
+                        } else {
+                          items.push(
+                            <TaskBranchRow
+                              key={row.id}
+                              row={row}
+                              tree={taskTree}
+                              projects={projectDisplayNameByKey}
+                            />,
+                          );
+                        }
+                      }
+                      if (!taskTree.rows.length && draftIds.length === 0) {
+                        items.push(<TaskEmptyState key="empty-tasks" tree={taskTree} />);
+                      }
+                      return items;
+                    }
                     for (const item of sidebarListItems) {
                       if (item.kind === "group") {
                         const outline = groupOutlines.get(item.key);
@@ -4230,7 +4299,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     }
                     return items;
                   })()}
-                  {(forkTreeEnabled || settledShelfExpanded) && hiddenSettledCount > 0 ? (
+                  {(tasksEnabled
+                    ? taskTree.view.filter === "history"
+                    : forkTreeEnabled || settledShelfExpanded) && hiddenSettledCount > 0 ? (
                     <li className="list-none">
                       <button
                         type="button"
