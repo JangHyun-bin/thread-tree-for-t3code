@@ -185,7 +185,7 @@ describe("V2 environment commands", () => {
             sourcePoint: { type: "run", runId: "chosen" },
           },
         ]);
-      }),
+      }).pipe(Effect.provide(layerTestRandom)),
   );
 
   it.effect("distinguishes sending a selected queued message from resuming queue order", () =>
