@@ -152,6 +152,19 @@ In **Tasks**, the folder button beside a thread opens **Assign task**. Choose a 
 
 For higher contrast, import [Black Focus](black-focus.json) from **Settings → Appearance → Create theme**. Blue marks the selected branch, mint indicates work in progress, amber highlights requests, and red marks failures. Icons and text remain visible.
 
+If a custom status background hides the title or controls in an older copy of Black Focus, append these rules to the theme’s CSS to keep your colors and labels.
+
+```css
+[data-slot="sidebar-inner"] [data-thread-item] [data-sidebar-row][role="button"][aria-label] {
+  isolation: isolate;
+}
+[data-slot="sidebar-inner"]
+  [data-thread-item]
+  [data-sidebar-row][role="button"][aria-label]::after {
+  z-index: -1;
+}
+```
+
 ### Follow a fork
 
 In **Forks**, use the arrow beside a parent to collapse its children. Open a child to expand its path. Right-click a thread and choose **Duplicate thread** to continue in a new child from the last completed response. The child shares its parent's working directory.
