@@ -6,6 +6,10 @@ The source build includes both views. The published **v0.1.0** ZIP includes the 
 
 This project is independent of T3 Tools, Inc. It is not affiliated with, endorsed by, or maintained by T3 Tools, Inc.
 
+## Organize conversations from T3 Code Beta on macOS
+
+The [Thread Tree desktop companion](apps/desktop/thread-tree/README.md) reads the local Beta conversation list and keeps a separate task layout. Review suggestions side by side, apply selected moves, undo them, or lock a placement. Analysis runs on demand using your ChatGPT sign-in through Codex. The companion opens the original conversation in Beta and leaves the Beta and Nightly profiles in place.
+
 ## Use the task view
 
 1. [Build this branch](#build-from-source) and select the resulting folder in **View → Use Custom Frontend…**. Open **Thread tree** beside **Search** and choose **Tasks**.

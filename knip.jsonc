@@ -99,6 +99,11 @@
         "src/preview-pip-preload.ts!",
         "src/mac-permission-preload.ts!",
         "src/preview/Annotation.css!",
+        "thread-tree/main.mts!",
+        "thread-tree/preload.cts!",
+        "thread-tree/renderer.ts!",
+        "thread-tree/style.css!",
+        "thread-tree/test/desktop-smoke.mjs",
       ],
       // The injected runtime resolves Playwright by string; release tooling runs
       // electron-builder from this workspace, outside its package scripts.
